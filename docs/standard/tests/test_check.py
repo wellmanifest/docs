@@ -324,6 +324,25 @@ class Conformance(unittest.TestCase):
         self.assertTrue(self.check(base=base)['ok'])
         self.assertIn('DOCS_METADATA', self.codes(base=base, deliverables=['README.md']))
 
+    def test_logs_error_runbooks_are_exempt_only_with_their_dsl_fence(self):
+        base = self.commit_base()
+        runbook = '# DEMO-BROKEN: broken\n\n## Error DSL\n\n```log-error-dsl\n{}\n```\n'
+        for name in ['errors/DEMO-BROKEN.md', 'errors/runbooks/DEMO-STALE.md']:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(runbook)
+        self.git('add', '.')
+        self.assertTrue(self.check(base=base)['ok'])
+        self.assertIn('DOCS_METADATA', self.codes(base=base, deliverables=['errors/DEMO-BROKEN.md']))
+        for name in ['errors/DEMO-PLAIN.md', 'errors/incident-report.md', 'errors/a/b/DEMO-DEEP.md']:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(runbook if name.endswith(('incident-report.md', 'DEMO-DEEP.md')) else '# Report\n')
+            self.git('add', name)
+            self.assertIn('DOCS_METADATA', self.codes(base=base), name)
+            self.git('rm', '-q', '--cached', name)
+            path.unlink()
+
     def test_renamed_legacy_report_requires_migration(self):
         (self.root / 'legacy.md').write_text('# Old report\n')
         self.git('add', '.')
