@@ -352,6 +352,26 @@ def check_redirect(root, repository, name, meta, body, files, base, fail,
         fail('DOCS_REDIRECT_BODY', name, 'Every target must be linked in the map')
 
 
+def is_error_runbook(root, name, discovery):
+    """True for a wellmanifest/logs runbook page: code-named under errors/ with its DSL fence.
+
+    Logs owns these pages and validates them; docs discovery must not demand docs
+    front matter from them. The fence is required so a report cannot hide under
+    errors/ by name alone.
+    """
+    if re.fullmatch(discovery['error_runbook_pattern'], name) is None:
+        return False
+    relative = safe_path(root, name)
+    path = root / relative if relative is not None else None
+    if path is None or path.is_symlink() or not path.is_file():
+        return False
+    try:
+        lines = path.read_text().splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return discovery['error_runbook_fence'] in (line.strip() for line in lines)
+
+
 def check_changelog(root, files, fail):
     """Check local Markdown destinations; never fetch external links."""
     name = POLICY['compact']['changelog']
@@ -454,7 +474,8 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
                     Path(name).name in discovery['organizational_names']
                     or name in discovery['organizational_paths']
                     or any(name.startswith(prefix) for prefix in discovery['organizational_prefixes'])
-                    or re.fullmatch(discovery['ticket_pattern'], name) is not None)
+                    or re.fullmatch(discovery['ticket_pattern'], name) is not None
+                    or is_error_runbook(root, name, discovery))
                 if was_managed or not organizational:
                     selected.add(name)
     for name in files:

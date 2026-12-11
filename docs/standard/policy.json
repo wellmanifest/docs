@@ -172,6 +172,8 @@
       ".github/",
       ".cursor/"
     ],
-    "ticket_pattern": "^project/ticket-[0-9]{3}/[^/]+\\.md$"
+    "ticket_pattern": "^project/ticket-[0-9]{3}/[^/]+\\.md$",
+    "error_runbook_pattern": "^errors/(?:[a-z0-9][a-z0-9._-]*/)?[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\\.md$",
+    "error_runbook_fence": "```log-error-dsl"
   }
 }
