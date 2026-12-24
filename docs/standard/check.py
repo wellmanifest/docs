@@ -17,6 +17,9 @@ PACK = Path(__file__).resolve().parent
 CONTRACT_SPEC = importlib.util.spec_from_file_location('docs_change_contract', PACK / 'change_contract.py')
 CONTRACT = importlib.util.module_from_spec(CONTRACT_SPEC)
 CONTRACT_SPEC.loader.exec_module(CONTRACT)
+GAPS_SPEC = importlib.util.spec_from_file_location('docs_gap_lifecycle', PACK / 'gap_lifecycle.py')
+GAPS = importlib.util.module_from_spec(GAPS_SPEC)
+GAPS_SPEC.loader.exec_module(GAPS)
 POLICY_BYTES = (PACK / 'policy.json').read_bytes()
 POLICY = json.loads(POLICY_BYTES)
 POLICY_SHA256 = hashlib.sha256(POLICY_BYTES).hexdigest()
@@ -215,7 +218,8 @@ def prepare_delivery(root, revision, kind, slug, scope, destination, compact=Fal
 
 
 def document_schemas():
-    return (POLICY['document_schema'], POLICY['compact']['document_schema'], POLICY['redirect_schema'])
+    return (POLICY['document_schema'], POLICY['compact']['document_schema'], POLICY['redirect_schema'],
+            POLICY['gaps']['gap_schema'])
 
 
 def redirect_provenance(root, base, revision, fail):
@@ -446,6 +450,8 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
             fail('DOCS_BASE', base, 'Trusted base commit must be available locally')
     provenance = (redirect_provenance(root, base, redirect_provenance_revision, fail)
                   if redirect_provenance_revision is not None else None)
+    trusted_base = base if base and not any(item['code'] == 'DOCS_BASE' for item in findings) else None
+    gaps = GAPS.Records(root, repository, files, POLICY, safe_path, trusted_base, today, fail)
     selected = set()
     for declared in deliverables:
         relative = safe_path(root, declared)
@@ -543,6 +549,9 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
         fields = POLICY['compact']['metadata'] if compact else POLICY['metadata']
         if meta.get('schema') == POLICY['redirect_schema']:
             check_redirect(root, repository, name, meta, body, files, base, fail, provenance)
+            continue
+        if meta.get('schema') == POLICY['gaps']['gap_schema']:
+            gaps.check_gap(name, meta, body)
             continue
         optional = {} if compact else POLICY.get('optional_metadata', {})
         if meta.get('schema') not in document_schemas():
