@@ -1,4 +1,4 @@
-# Standard informacji i planów refaktoryzacji — wellmanifest/docs 0.5.0
+# Standard informacji i planów refaktoryzacji — wellmanifest/docs 0.7.0
 
 Słowa MUSI, NIE WOLNO i POWINIEN określają odpowiednio wymaganie, zakaz i zalecenie. `policy.json` jest kanonicznym katalogiem ścieżek, metadanych i sekcji; ten dokument opisuje ich znaczenie. HOME standardu: wellmanifest; projekty Subactor ADOPT ten pakiet i pozostają właścicielami swojego kodu oraz informacji.
 
@@ -446,3 +446,60 @@ Automatyzacja CI/OneDev egzekwuje te reguły w trybie fail-closed: brak
 zgodności deklaracji, powielenie tytułów lub nierozwiązany dryf dokumentacji
 wstrzymuje proces publikacji przed chronionym merge.
 
+## DOCS-014 — Luki dokumentacji i dowody ich zamknięcia
+
+Luka to jedna brakująca wiedza lub brakujący dowód w jednym zakresie i kontekście.
+Zapisuje się ją w `docs/gaps/<id>.md`, a dowody w `docs/evidence/<nazwa>.json`.
+Indeksem jest `docs/gaps/README.md`. Profil jest opcjonalny: repozytorium bez takich
+rekordów niczego nie musi dodawać. Istniejące pliki JSON innego formatu w
+`docs/evidence/` pozostają bez zmian, ale nie mogą zamknąć luki.
+
+Identyfikator `urn:uritime:gap:<id>`, adres `scope://` i czas `urt:v1:instant:` mają postać
+z `wellmanifest/urg`. Rekord dokumentacji nie zastępuje rekordu URG i nie oblicza jego
+oceny; ta sama luka zachowuje w obu miejscach ten sam identyfikator.
+
+### Rekord luki
+
+Nagłówek JSON ma dokładnie pola z `gaps.gap_fields` w `policy.json`
+([szablon](templates/gap.md)). Pod nagłówkiem MUSI być opis tego, czego brakuje.
+
+- `id`, `owner`, `scope`, `context`, `closes_when` i `first_observed_at` są niezmienne.
+  Inny kontekst lub inne kryterium to nowa luka z odnośnikiem do poprzedniej.
+- `created_at` to czas powstania luki. Gdy nie jest znany, wpisać `null`, a nie datę importu.
+- `resolved_at` to czas obecnego zamknięcia; dla luki otwartej i ponownie otwartej `null`.
+- `reviewed_at` i `source_revision` opisują ostatni przegląd. Nowsza rewizja niż w ostatnim
+  przejściu wymaga późniejszego przeglądu.
+
+### Przejścia
+
+`history` zawiera kolejno `opened`, `resolved`, `reopened`, `resolved` i tak dalej.
+Pole `state` wynika z ostatniego przejścia: `open`, `resolved` albo `reopened`.
+Zapisanych przejść NIE WOLNO zmieniać ani usuwać; nowe dopisuje się na końcu.
+Rozwiązana luka pozostaje w swoim pliku. Zamknięcie wymaga dowodu z wynikiem `met`,
+a ponowne otwarcie dowodu z wynikiem `not_met` albo `invalidated`.
+
+### Dowód
+
+Jeden rekord ([szablon](templates/evidence.json)) może dotyczyć wielu luk; `claims` ma
+osobny wpis dla każdej. Dowód zmienia stan luki tylko wtedy, gdy:
+
+- ma status `verified` i weryfikatora innego niż wykonawca (`verified_by` różne od `actor`);
+- zgadzają się luka, zakres, kontekst, kryterium i badana rewizja;
+- powstał po poprzednim przejściu, a najpóźniej w chwili obecnego;
+- jego bajty mają SHA-256 podany w przejściu.
+
+Rekord dowodu jest niezmienny. Unieważnienie zapisuje się jako nowy dowód. `event_id` jest
+unikalny w repozytorium. Dowód z innego repozytorium wskazuje się przez `source`, bez kopiowania.
+NIE WOLNO zapisywać tokenów, transkryptów, identyfikatorów urządzeń ani dużych artefaktów.
+
+### Kontrola i granice
+
+Checker z zaufanym `--base` wykrywa usunięcie luki, zmianę tożsamości, historii i dowodu.
+Bez bazy sprawdza tylko zgodność obecnych rekordów. Kody: `DOCS_GAP`, `DOCS_GAP_IDENTITY`,
+`DOCS_GAP_HISTORY`, `DOCS_GAP_EVIDENCE`, `DOCS_GAP_REMOVED`, `DOCS_GAP_DUPLICATE`, `DOCS_EVIDENCE`,
+`DOCS_EVIDENCE_HISTORY`, `DOCS_EVIDENCE_DUPLICATE`.
+
+Checker NIE potwierdza tożsamości wykonawcy i weryfikatora, treści pod adresem `source` ani
+prawdziwości wyniku. Zgodny rekord nie jest dowodem wdrożenia i nie daje uprawnień. O wiarygodności
+weryfikatora rozstrzyga review. `--prepare` i `--complete` nie obejmują luk. Import starszych map
+luk wymaga osobnego ticketu; nie wolno masowo przepisywać wydanych archiwów.

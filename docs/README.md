@@ -14,6 +14,7 @@
 - [Wytyczne normatywne](standard/POLICY.md)
 - [Receipt gotowości adoptera](standard/readiness.schema.json) — rozdziela dostępność, konfigurację, wdrożenie i weryfikację.
 - [Katalog maszynowy](standard/policy.json)
+- [Luka dokumentacji](standard/templates/gap.md) i [dowód](standard/templates/evidence.json) — stan, historia i warunek zamknięcia według DOCS-014.
 - [Informacja](standard/templates/information.md)
 - [Analiza](standard/templates/analysis.md)
 - [Plan refaktoryzacji](standard/templates/refactoring-plan.md)

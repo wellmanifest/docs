@@ -1,0 +1,20 @@
+{
+  "schema": "wellmanifest.docs/evidence/v1",
+  "event_id": "{{unique_event_uri}}",
+  "owner": "{{organization}}/{{repository}}",
+  "source": "{{source_url}}",
+  "source_revision": "{{full_commit_sha}}",
+  "actor": "{{actor_uri}}",
+  "observed_at": "urt:v1:instant:{{utc_time}}",
+  "status": "verified",
+  "verified_by": "{{verifier_uri}}",
+  "claims": [
+    {
+      "gap": "urn:uritime:gap:{{gap_id}}",
+      "scope": "scope://github.com/{{organization}}/{{repository}}",
+      "context": "{{one_context}}",
+      "criterion": "{{criterion}}",
+      "result": "met"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "schema": "wellmanifest.docs/policy/v1",
   "id": "wellmanifest/docs",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "readiness_schema": "wellmanifest.docs/readiness/v1",
   "readiness_phases": ["unavailable", "unadopted", "configured", "deployed", "verified"],
   "change_contract": {
@@ -47,6 +47,19 @@
   "document_schema": "wellmanifest.docs/document/v1",
   "redirect_schema": "wellmanifest.docs/redirect/v1",
   "adoption_schema": "wellmanifest.docs/adoption/v1",
+  "gaps": {
+    "gap_schema": "wellmanifest.docs/gap/v1",
+    "evidence_schema": "wellmanifest.docs/evidence/v1",
+    "gap_directory": "gaps",
+    "evidence_directory": "evidence",
+    "gap_fields": ["schema", "id", "owner", "scope", "context", "title", "version", "state", "closes_when", "source_revision", "created_at", "first_observed_at", "resolved_at", "reviewed_at", "history"],
+    "transition_fields": ["event", "at", "source_revision", "reason", "evidence"],
+    "evidence_fields": ["schema", "event_id", "owner", "source", "source_revision", "actor", "observed_at", "status", "verified_by", "claims"],
+    "claim_fields": ["gap", "scope", "context", "criterion", "result"],
+    "evidence_statuses": ["reported", "verified"],
+    "claim_results": ["met", "not_met", "invalidated"],
+    "authority": "none"
+  },
   "profile": {
     "required_namespace": "subactor/",
     "docs_root": "docs",
