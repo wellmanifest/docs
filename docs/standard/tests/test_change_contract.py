@@ -127,6 +127,7 @@ class ProfileIntegration(unittest.TestCase):
     def test_valid_bugfix(self):
         self.meta["kind"] = "bugfix"
         self.meta["id"] = "regression"
+        self.meta["title"] = "Regression contract"
         self.name = "docs/BUGFIX/REGRESSION.md"
         source = SOURCE.replace("DOCS_FEATURE", "DOCS_BUGFIX").replace('"change-contract"', '"regression"')
         source = source.replace('INPUTS IN', 'REPRODUCTION = "Duplicate contract blocks"\nBEFORE = "Ambiguous input"\nAFTER = "Rejected input"\nINPUTS IN')
