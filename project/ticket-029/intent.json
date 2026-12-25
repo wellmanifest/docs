@@ -12,7 +12,8 @@
     "project/ticket-029/**",
     "TODO.md",
     "project/TICKETS.md",
-    "docs/standard/tests/test_change_contract.py"
+    "docs/standard/tests/test_change_contract.py",
+    "docs/standard/tests/test_check.py"
   ],
   "forbiddenPaths": [
     "project/ticket-*/user-*.md"

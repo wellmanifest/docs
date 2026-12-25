@@ -584,13 +584,15 @@ class CompactConformance(unittest.TestCase):
         base, provenance = self.provenance_fixture()
         self.git('add', '.')
         candidate = self.base()
-        self.git('commit', '--allow-empty', '-qm', 'future')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                 'commit', '--allow-empty', '-qm', 'future')
         future = self.git('rev-parse', 'HEAD')
         self.git('checkout', '-q', candidate)
         self.assertIn('DOCS_REDIRECT_PROVENANCE', self.codes(
             base=base, redirect_provenance_revision=future))
         self.git('checkout', '--orphan', 'unrelated')
-        self.git('commit', '-qm', 'unrelated')
+        self.git('-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                 'commit', '-qm', 'unrelated')
         unrelated = self.git('rev-parse', 'HEAD')
         self.git('checkout', '-q', candidate)
         self.assertIn('DOCS_REDIRECT_PROVENANCE', self.codes(
