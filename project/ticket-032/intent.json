@@ -1,0 +1,82 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-032",
+  "summary": "Add read-only DockURI v1 catalog and live conformance tests for Docs standard",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-032/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/standard/tests/test_dockuri_manifest.py",
+    "operations/dockuri.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8862f7e6639b8f8059f40b5df7994bc7e93dedc6",
+    "targetBranch": "main",
+    "outcome": "Add closed, read-only DockURI v1 catalog operations/dockuri.json covering 7 pure/read Docs standard operations and zero-skip live-invocation conformance tests docs/standard/tests/test_dockuri_manifest.py without modifying docs/standard/*.py or granting execution authority.",
+    "nonGoals": [
+      "Modifying docs/standard/*.py, policy.json, templates, or docs/evidence/*.",
+      "Granting execution_authority or acceptance_granted.",
+      "Touching foreign worktree ticket-028."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Register 7 existing pure/read Docs standard functions in operations/dockuri.json (wellmanifest.dockuri/manifest/v1) with strict non-authoritative metadata and verify schema closure and live invocation of all 7 runtimeRefs in docs/standard/tests/test_dockuri_manifest.py.",
+      "components": [
+        {
+          "name": "docs-dockuri-catalog",
+          "paths": [
+            "operations/dockuri.json",
+            "docs/standard/tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs/standard/tests -p 'test_dockuri_manifest.py' -v"
+        ],
+        "evidence": "docs/standard/tests/test_dockuri_manifest.py"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-032/README.md"
+      }
+    ]
+  }
+}

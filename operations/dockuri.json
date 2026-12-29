@@ -1,0 +1,313 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-docs",
+  "repository": "https://github.com/wellmanifest/docs",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "check_docs_repository",
+      "name": "check_docs_repository",
+      "uri": "proc://wellmanifest-docs/check-repository/v1",
+      "desc": "Run read-only placement, metadata, index, redirect, gap, and changelog checks on a repository checkout.",
+      "effects": ["read"],
+      "runtimeRef": "docs/standard/check.py:check",
+      "tags": ["docs", "conformance", "check"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "revision"],
+        "properties": {
+          "root": {"type": "string"},
+          "revision": {"type": "string"},
+          "deliverables": {"type": "array", "items": {"type": "string"}},
+          "today": {"type": ["string", "null"]},
+          "base": {"type": ["string", "null"]},
+          "policy_dsl_root": {"type": ["string", "null"]},
+          "managed_copies": {"type": ["object", "null"]},
+          "check_duplicates": {"type": "boolean"},
+          "redirect_provenance_revision": {"type": ["string", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "repository",
+          "documents_checked",
+          "scope",
+          "managed_copies_verified",
+          "findings",
+          "warnings"
+        ],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "repository": {"type": ["string", "null"]},
+          "documents_checked": {"type": "integer", "minimum": 0},
+          "scope": {"type": "string"},
+          "managed_copies_verified": {"type": "boolean"},
+          "findings": {"type": "array", "items": {"type": "object"}},
+          "warnings": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "id": "prepare_docs_delivery",
+      "name": "prepare_docs_delivery",
+      "uri": "proc://wellmanifest-docs/prepare-delivery/v1",
+      "desc": "Perform a mandatory read-only pre-generation placement check and emit a delivery-plan receipt with SHA-256 digest.",
+      "effects": ["read"],
+      "runtimeRef": "docs/standard/check.py:prepare_delivery",
+      "tags": ["docs", "prepare", "placement"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "revision", "kind", "slug", "scope", "destination"],
+        "properties": {
+          "root": {"type": "string"},
+          "revision": {"type": "string"},
+          "kind": {"type": "string"},
+          "slug": {"type": "string"},
+          "scope": {"type": "string"},
+          "destination": {"type": "string"},
+          "compact": {"type": "boolean"},
+          "policy_dsl_root": {"type": ["string", "null"]},
+          "managed_copies": {"type": ["object", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["ok", "findings"],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "findings": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "id": "complete_docs_delivery",
+      "name": "complete_docs_delivery",
+      "uri": "proc://wellmanifest-docs/complete-delivery/v1",
+      "desc": "Bind an explicit documentation deliverable to its trusted base and pre-generation plan receipt without granting publication authority.",
+      "effects": ["read"],
+      "runtimeRef": "docs/standard/check.py:complete_delivery",
+      "tags": ["docs", "complete", "receipt"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "revision", "deliverables", "base", "prepared"],
+        "properties": {
+          "root": {"type": "string"},
+          "revision": {"type": "string"},
+          "deliverables": {"type": "array", "items": {"type": "string"}},
+          "base": {"type": ["string", "null"]},
+          "prepared": {"type": "object"},
+          "policy_dsl_root": {"type": ["string", "null"]},
+          "managed_copies": {"type": ["object", "null"]},
+          "redirect_provenance_revision": {"type": ["string", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "repository",
+          "documents_checked",
+          "scope",
+          "managed_copies_verified",
+          "findings",
+          "warnings",
+          "completion"
+        ],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "repository": {"type": ["string", "null"]},
+          "documents_checked": {"type": "integer", "minimum": 0},
+          "scope": {"type": "string"},
+          "managed_copies_verified": {"type": "boolean"},
+          "findings": {"type": "array", "items": {"type": "object"}},
+          "warnings": {"type": "array", "items": {"type": "object"}},
+          "completion": {"type": "object"}
+        }
+      }
+    },
+    {
+      "id": "check_docs_fleet",
+      "name": "check_docs_fleet",
+      "uri": "proc://wellmanifest-docs/check-fleet/v1",
+      "desc": "Audit immediate Git checkouts across explicit roots and owner namespaces without fetching or mutating repositories.",
+      "effects": ["read"],
+      "runtimeRef": "docs/standard/check.py:check_fleet",
+      "tags": ["docs", "fleet", "audit"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["roots", "revision"],
+        "properties": {
+          "roots": {"type": "array", "items": {"type": "string"}},
+          "revision": {"type": "string"},
+          "namespaces": {"type": ["array", "null"], "items": {"type": "string"}},
+          "policy_dsl_root": {"type": ["string", "null"]},
+          "check_duplicates": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "coverage",
+          "discovery",
+          "namespaces",
+          "namespace_counts",
+          "repositories_checked",
+          "unique_repositories_checked",
+          "duplicates",
+          "findings",
+          "skipped",
+          "reports"
+        ],
+        "properties": {
+          "ok": {"type": "boolean"},
+          "coverage": {"type": "string"},
+          "discovery": {"type": "string"},
+          "namespaces": {"type": "array", "items": {"type": "string"}},
+          "namespace_counts": {"type": "object"},
+          "repositories_checked": {"type": "integer", "minimum": 0},
+          "unique_repositories_checked": {"type": "integer", "minimum": 0},
+          "duplicates": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "object"}},
+          "skipped": {"type": "array", "items": {"type": "object"}},
+          "reports": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "id": "validate_docs_readiness_receipt",
+      "name": "validate_docs_readiness_receipt",
+      "uri": "proc://wellmanifest-docs/validate-readiness-receipt/v1",
+      "desc": "Validate an inert wellmanifest.docs/readiness/v1 receipt and optional predecessor chain fail-closed.",
+      "effects": ["pure"],
+      "runtimeRef": "docs/standard/readiness.py:validate_receipt",
+      "tags": ["docs", "readiness", "validate"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": {"type": "object"},
+          "previous": {"type": ["object", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "object"}
+      }
+    },
+    {
+      "id": "build_docs_readiness_receipt",
+      "name": "build_docs_readiness_receipt",
+      "uri": "proc://wellmanifest-docs/build-readiness-receipt/v1",
+      "desc": "Build a deterministic wellmanifest.docs/readiness/v1 receipt object without granting deployment authority.",
+      "effects": ["pure"],
+      "runtimeRef": "docs/standard/readiness.py:build_receipt",
+      "tags": ["docs", "readiness", "build"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repository",
+          "standard",
+          "standard_version",
+          "standard_revision",
+          "policy_sha256",
+          "checker_sha256",
+          "covered_roots",
+          "base_sha",
+          "head_sha",
+          "phase",
+          "observed_at",
+          "evidence",
+          "generator_id",
+          "generator_version"
+        ],
+        "properties": {
+          "repository": {"type": "string"},
+          "standard": {"type": "string"},
+          "standard_version": {"type": "string"},
+          "standard_revision": {"type": "string"},
+          "policy_sha256": {"type": "string"},
+          "checker_sha256": {"type": "string"},
+          "covered_roots": {"type": "array", "items": {"type": "string"}},
+          "base_sha": {"type": "string"},
+          "head_sha": {"type": "string"},
+          "phase": {"type": "string"},
+          "observed_at": {"type": "string"},
+          "evidence": {"type": "object"},
+          "generator_id": {"type": "string"},
+          "generator_version": {"type": "string"},
+          "compatibility_review": {"type": ["object", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "repository",
+          "standard",
+          "standard_version",
+          "standard_revision",
+          "policy_sha256",
+          "checker_sha256",
+          "covered_roots",
+          "base_sha",
+          "head_sha",
+          "phase",
+          "observed_at",
+          "evidence",
+          "compatibility_review",
+          "generator"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.docs/readiness/v1"},
+          "repository": {"type": "string"},
+          "standard": {"type": "string"},
+          "standard_version": {"type": "string"},
+          "standard_revision": {"type": "string"},
+          "policy_sha256": {"type": "string"},
+          "checker_sha256": {"type": "string"},
+          "covered_roots": {"type": "array", "items": {"type": "string"}},
+          "base_sha": {"type": "string"},
+          "head_sha": {"type": "string"},
+          "phase": {"type": "string"},
+          "observed_at": {"type": "string"},
+          "evidence": {"type": "object"},
+          "compatibility_review": {"type": "object"},
+          "generator": {"type": "object"}
+        }
+      }
+    },
+    {
+      "id": "extract_docs_dsl_blocks",
+      "name": "extract_docs_dsl_blocks",
+      "uri": "proc://wellmanifest-docs/extract-dsl-blocks/v1",
+      "desc": "Extract top-level inert dsl fences from Markdown text while ignoring other code fences.",
+      "effects": ["pure"],
+      "runtimeRef": "docs/standard/change_contract.py:blocks",
+      "tags": ["docs", "dsl", "parse"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["body"],
+        "properties": {
+          "body": {"type": "string"}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "string"}
+      }
+    }
+  ]
+}
