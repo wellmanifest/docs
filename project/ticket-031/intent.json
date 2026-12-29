@@ -1,0 +1,87 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-031",
+  "summary": "Publish versioned criterion evidence PR-32.json for DOCS-GAP-01",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-031/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/evidence/PR-32.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "65f61f27675d23927f9ac2dff48d8603c8804214",
+    "targetBranch": "main",
+    "outcome": "Publish versioned read-only criterion evidence docs/evidence/PR-32.json binding two wellmanifest/docs/docs-gap-01 criteria (#primary:79200f5cb06e3166, #r64-contract-receipt:e67e8fae79f0e3c7) to merged PR #32 (app/ifuri-validator-agent review PRR_kwDOUPUqLc8AAAABg4fr9A) without granting authority or formal acceptance.",
+    "nonGoals": [
+      "Modifying docs/standard/* code, schemas, or templates.",
+      "Granting execution, import, or formal Atlas criterion acceptance authority.",
+      "Touching foreign worktree ticket-028."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add docs/evidence/PR-32.json using the existing wellmanifest.urg/criterion-evidence-record/v1alpha1 schema and pin docs/standard/gap_lifecycle.py and docs/standard/templates/evidence.json SHA-256 digests.",
+      "components": [
+        {
+          "name": "docs-gap-01-criterion-evidence",
+          "paths": [
+            "docs/evidence/PR-32.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -c \"import hashlib,json,pathlib; p=pathlib.Path('docs/evidence/PR-32.json'); raw=p.read_text(); assert '/home/' not in raw; d=json.loads(raw); assert d['schema']=='wellmanifest.urg/criterion-evidence-record/v1alpha1'; [(_ for _ in ()).throw(AssertionError(k)) for k,v in d['fixture_files'].items() if hashlib.sha256(pathlib.Path(k).read_bytes()).hexdigest()!=v]; assert len(d['evidence_records'])==2 and all(r['authority'] is False and r['acceptance_granted'] is False and r['production_gate']=='HOLD' for r in d['evidence_records']); print('OK')\""
+        ],
+        "evidence": "Strict JSON, SHA-256 pins, distinct verifier, and HOLD flags verified."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s docs/standard/tests -p 'test_gap_lifecycle.py' -v"
+        ],
+        "evidence": "22 tests OK."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS."
+      }
+    ]
+  }
+}
