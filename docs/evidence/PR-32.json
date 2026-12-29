@@ -1,0 +1,44 @@
+{
+  "schema": "wellmanifest.urg/criterion-evidence-record/v1alpha1",
+  "task_ref": "wellmanifest/docs/docs-gap-01",
+  "repository": "wellmanifest/docs",
+  "pr_number": 32,
+  "pr_url": "https://github.com/wellmanifest/docs/pull/32",
+  "head_sha": "ce58b5911d616a1c93a2a589fbdee43ad23328e4",
+  "merge_commit": "d9b7e2b8468063a8ea5b3a75e671740f7a2ee725",
+  "review_id": "PRR_kwDOUPUqLc8AAAABg4fr9A",
+  "fixture_files": {
+    "docs/standard/gap_lifecycle.py": "fccdee16f03e9f941ab534573e9841a969ab06f30fee9f32f715082dbe3fe884",
+    "docs/standard/templates/evidence.json": "c81c41374a4dc81c36b43e68d1b2b3cb484d057c46a66d12bb5314d70c18acfa"
+  },
+  "evidence_records": [
+    {
+      "criterion_id": "wellmanifest/docs/docs-gap-01#primary:79200f5cb06e3166",
+      "criterion_version": 1,
+      "criterion_sha256": "79200f5cb06e316619f270e8348a91c0178d2ae9d4f54f1ec7e7cb6e4a1983d8",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/docs/pull/32@d9b7e2b8468063a8ea5b3a75e671740f7a2ee725",
+      "observed_at": "2026-12-24T22:36:39Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "python3 -m unittest discover -s docs/standard/tests -p 'test_gap_lifecycle.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/docs/docs-gap-01#r64-contract-receipt:e67e8fae79f0e3c7",
+      "criterion_version": 1,
+      "criterion_sha256": "e67e8fae79f0e3c781ce9eecd97a85d36ace3e539e686c2e306f5fa5127fa11a",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/docs/pull/32@d9b7e2b8468063a8ea5b3a75e671740f7a2ee725",
+      "observed_at": "2026-12-24T22:36:39Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "python3 -m unittest discover -s docs/standard/tests -p 'test_gap_lifecycle.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    }
+  ]
+}
