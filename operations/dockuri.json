@@ -31,6 +31,7 @@
       },
       "outputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "ok",
           "repository",
@@ -46,8 +47,24 @@
           "documents_checked": {"type": "integer", "minimum": 0},
           "scope": {"type": "string"},
           "managed_copies_verified": {"type": "boolean"},
-          "findings": {"type": "array", "items": {"type": "object"}},
-          "warnings": {"type": "array", "items": {"type": "object"}}
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          }
         }
       }
     },
@@ -77,10 +94,28 @@
       },
       "outputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["ok", "findings"],
         "properties": {
           "ok": {"type": "boolean"},
-          "findings": {"type": "array", "items": {"type": "object"}}
+          "repository": {"type": ["string", "null"]},
+          "owner": {"type": ["string", "null"]},
+          "plan": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean", "array", "object", "null"]
+            }
+          },
+          "plan_sha256": {"type": "string", "minLength": 64, "maxLength": 64},
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          }
         }
       }
     },
@@ -109,6 +144,7 @@
       },
       "outputSchema": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "ok",
           "repository",
@@ -125,9 +161,48 @@
           "documents_checked": {"type": "integer", "minimum": 0},
           "scope": {"type": "string"},
           "managed_copies_verified": {"type": "boolean"},
-          "findings": {"type": "array", "items": {"type": "object"}},
-          "warnings": {"type": "array", "items": {"type": "object"}},
-          "completion": {"type": "object"}
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "completion": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ready",
+              "authority",
+              "publication_verified",
+              "artifacts"
+            ],
+            "properties": {
+              "ready": {"type": "boolean"},
+              "authority": {"const": "none"},
+              "publication_verified": {"const": false},
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": ["string", "number", "boolean", "array", "object", "null"]
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -172,13 +247,48 @@
           "coverage": {"type": "string"},
           "discovery": {"type": "string"},
           "namespaces": {"type": "array", "items": {"type": "string"}},
-          "namespace_counts": {"type": "object"},
+          "namespace_counts": {
+            "type": "object",
+            "additionalProperties": {"type": "integer"}
+          },
           "repositories_checked": {"type": "integer", "minimum": 0},
           "unique_repositories_checked": {"type": "integer", "minimum": 0},
-          "duplicates": {"type": "array", "items": {"type": "object"}},
-          "findings": {"type": "array", "items": {"type": "object"}},
-          "skipped": {"type": "array", "items": {"type": "object"}},
-          "reports": {"type": "array", "items": {"type": "object"}}
+          "duplicates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": ["string", "number", "boolean", "array", "object", "null"]
+              }
+            }
+          }
         }
       }
     },
@@ -201,7 +311,12 @@
       },
       "outputSchema": {
         "type": "array",
-        "items": {"type": "object"}
+        "items": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean", "array", "object", "null"]
+          }
+        }
       }
     },
     {
@@ -282,9 +397,24 @@
           "head_sha": {"type": "string"},
           "phase": {"type": "string"},
           "observed_at": {"type": "string"},
-          "evidence": {"type": "object"},
-          "compatibility_review": {"type": "object"},
-          "generator": {"type": "object"}
+          "evidence": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean", "array", "object", "null"]
+            }
+          },
+          "compatibility_review": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean", "array", "object", "null"]
+            }
+          },
+          "generator": {
+            "type": "object",
+            "additionalProperties": {
+              "type": ["string", "number", "boolean", "array", "object", "null"]
+            }
+          }
         }
       }
     },
