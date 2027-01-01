@@ -20,6 +20,9 @@ CONTRACT_SPEC.loader.exec_module(CONTRACT)
 GAPS_SPEC = importlib.util.spec_from_file_location('docs_gap_lifecycle', PACK / 'gap_lifecycle.py')
 GAPS = importlib.util.module_from_spec(GAPS_SPEC)
 GAPS_SPEC.loader.exec_module(GAPS)
+VENDOR_SPEC = importlib.util.spec_from_file_location('docs_vendor_sources', PACK / 'vendor_sources.py')
+VENDOR = importlib.util.module_from_spec(VENDOR_SPEC)
+VENDOR_SPEC.loader.exec_module(VENDOR)
 POLICY_BYTES = (PACK / 'policy.json').read_bytes()
 POLICY = json.loads(POLICY_BYTES)
 POLICY_SHA256 = hashlib.sha256(POLICY_BYTES).hexdigest()
@@ -65,11 +68,11 @@ def layout(repository, kind, slug, compact=False):
     return Path(root) / override.get('prefix', '') / directory / (slug + '.md'), override.get('index', profile['index'])
 
 
-def metadata(text):
+def metadata(text, *, pairs=None):
     match = re.match(r'\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)', text, re.S)
     if not match:
         raise ValueError('DOCS_METADATA_REQUIRED')
-    value = json.loads(match.group(1))
+    value = json.loads(match.group(1), object_pairs_hook=pairs)
     if not isinstance(value, dict):
         raise ValueError('DOCS_METADATA_OBJECT_REQUIRED')
     return value, text[match.end():]
@@ -177,7 +180,8 @@ def report_home(repository, scope):
     return repository
 
 
-def prepare_delivery(root, revision, kind, slug, scope, destination, compact=False, policy_dsl_root=None, managed_copies=None):
+def prepare_delivery(root, revision, kind, slug, scope, destination, compact=False,
+                     policy_dsl_root=None, managed_copies=None, vendor_sources=None):
     """Fail closed before generation; consumers must require ok before writing."""
     root = Path(root).resolve()
     repository = origin(root)
@@ -202,7 +206,8 @@ def prepare_delivery(root, revision, kind, slug, scope, destination, compact=Fal
         fail('DOCS_LOCATION', 'Expected repository-relative destination: ' + expected_path.as_posix())
     # Reuse adoption, tracked index and existing document validation. Do not
     # declare the not-yet-generated document, which is intentionally absent.
-    existing = check(root, revision, policy_dsl_root=policy_dsl_root, managed_copies=managed_copies)
+    existing = check(root, revision, policy_dsl_root=policy_dsl_root,
+                     managed_copies=managed_copies, vendor_sources=vendor_sources)
     findings.extend(existing['findings'])
     plan = {'schema': 'wellmanifest.docs/delivery-plan/v1', 'repository': repository,
             'owner': owner, 'scope': scope, 'kind': kind, 'id': slug,
@@ -211,6 +216,8 @@ def prepare_delivery(root, revision, kind, slug, scope, destination, compact=Fal
             'authority': 'read-only-placement-evidence'}
     if managed_copies:
         plan["managed_copies"] = managed_copies
+    if vendor_sources is not None:
+        plan["vendor_sources"] = existing.get("vendor_sources_verified", [])
     if compact:
         plan['document_schema'] = POLICY['compact']['document_schema']
     return {'ok': not findings, 'plan': plan, 'findings': findings,
@@ -414,7 +421,8 @@ def _git_show_base(root, base, name):
                           capture_output=True, text=True, check=False)
 
 
-def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_root=None, managed_copies=None, check_duplicates=False, redirect_provenance_revision=None):
+def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_root=None,
+          managed_copies=None, check_duplicates=False, redirect_provenance_revision=None, vendor_sources=None):
     root = Path(root).resolve()
     findings, warnings = [], []
     def fail(code, path, message):
@@ -459,6 +467,7 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
             fail('DOCS_LOCATION', declared, 'Deliverable must remain inside its owning repository without symlinks')
         else:
             selected.add(relative.as_posix())
+    explicit = set(selected)
     if base and not any(item['code'] == 'DOCS_BASE' for item in findings):
         changes = subprocess.run(
             ['git', 'diff', '--no-renames', '--name-only', '-z', base, '--'],
@@ -491,6 +500,15 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
         if path.is_file() and path.read_text(errors='replace').startswith('---') and any(
                 schema in path.read_text(errors='replace')[:8192] for schema in document_schemas()):
             selected.add(name)
+    vendor_copies = []
+    if vendor_sources is not None:
+        try:
+            vendor_copies = VENDOR.verify(root, repository, vendor_sources, POLICY, explicit,
+                                          trusted_base, safe_path, metadata, layout)
+        except (KeyError, OSError, TypeError, ValueError, RecursionError, subprocess.CalledProcessError):
+            fail('DOCS_VENDOR_SOURCE', 'vendor', 'Cannot prove all pinned upstream copies')
+        else:
+            selected.difference_update(row['path'] for row in vendor_copies)
     verified_copies = []
     if managed_copies is None:
         default_managed = '.governance/managed-copies.json'
@@ -671,16 +689,20 @@ def check(root, revision, deliverables=(), today=None, base=None, policy_dsl_roo
             pass
     result = {'ok': not findings, 'repository': repository, 'documents_checked': len(selected),
             'scope': POLICY['adoption_scope'], 'managed_copies_verified': verified_copies, 'findings': findings, 'warnings': warnings}
+    if vendor_sources is not None:
+        result['vendor_sources_verified'] = vendor_copies
     if redirect_provenance_revision is not None:
         result['redirect_provenance_revision'] = provenance
     return result
 
 
-def complete_delivery(root, revision, deliverables, base, prepared, policy_dsl_root=None, managed_copies=None, redirect_provenance_revision=None):
+def complete_delivery(root, revision, deliverables, base, prepared, policy_dsl_root=None,
+                      managed_copies=None, redirect_provenance_revision=None, vendor_sources=None):
     """Bind an explicit result to its pre-generation plan and actual bytes."""
     root = Path(root).resolve()
     result = check(root, revision, deliverables, base=base, policy_dsl_root=policy_dsl_root,
-                   managed_copies=managed_copies, redirect_provenance_revision=redirect_provenance_revision)
+                   managed_copies=managed_copies, redirect_provenance_revision=redirect_provenance_revision,
+                   vendor_sources=vendor_sources)
     findings = result['findings']
     def fail(message):
         findings.append({'code': 'DOCS_COMPLETION', 'path': '', 'message': message})
@@ -696,7 +718,7 @@ def complete_delivery(root, revision, deliverables, base, prepared, policy_dsl_r
         try:
             fresh = prepare_delivery(root, revision, plan['kind'], plan['id'], plan['scope'],
                                      plan['path'], plan.get('document_schema') == POLICY['compact']['document_schema'],
-                                     policy_dsl_root, managed_copies)
+                                     policy_dsl_root, managed_copies, vendor_sources)
             if not fresh['ok'] or fresh['plan'] != plan:
                 fail('Preparation plan no longer matches repository, policy or placement')
             if len(deliverables) != 1 or safe_path(root, deliverables[0]) != Path(plan['path']):
@@ -804,6 +826,8 @@ def main():
     p.add_argument('--policy-dsl-root', type=Path, help='Trusted checkout matching policy-dsl.lock.json; required only for DSL contracts')
     p.add_argument('--deliverable', action='append', default=[])
     p.add_argument('--complete', action='store_true', help='Require explicit result, trusted base and preparation receipt before completion')
+    p.add_argument('--vendor-sources', type=Path,
+                   help='External, independently verified vendor inventory for this repository only')
     p.add_argument('--managed-copies', type=Path, help='Independently trusted path-to-SHA256 inventory of external .governance/docs copies; never read from candidate report metadata')
     p.add_argument('--prepared-plan', type=Path, help='Saved successful --prepare JSON result; evidence only, not authority')
     p.add_argument('--prepare', action='store_true', help='Read-only mandatory pre-generation placement check')
@@ -815,6 +839,14 @@ def main():
     args = p.parse_args()
     if args.redirect_provenance_revision is not None and (args.fleet or args.prepare):
         p.error('--redirect-provenance-revision requires a single --root audit or completion with --base')
+    vendor_sources = None
+    if args.vendor_sources:
+        if args.fleet:
+            p.error('--vendor-sources requires a single --root')
+        try:
+            vendor_sources = VENDOR.read_inventory(args.vendor_sources, args.root)
+        except (ValueError, OSError, RuntimeError):
+            p.error('Cannot decode trusted external vendor inventory')
     managed_copies = None
     if args.managed_copies:
         if args.fleet:
@@ -830,7 +862,7 @@ def main():
             p.error('--complete requires --root, --base, one --deliverable and --prepared-plan')
         try:
             prepared = json.loads(args.prepared_plan.read_text())
-            result = complete_delivery(args.root, args.standard_revision, args.deliverable, args.base, prepared, args.policy_dsl_root, managed_copies, args.redirect_provenance_revision)
+            result = complete_delivery(args.root, args.standard_revision, args.deliverable, args.base, prepared, args.policy_dsl_root, managed_copies, args.redirect_provenance_revision, vendor_sources)
         except (OSError, ValueError, TypeError):
             result = {'ok': False, 'findings': [{'code': 'DOCS_COMPLETION', 'message': 'Cannot decode preparation receipt'}]}
     elif args.prepared_plan:
@@ -838,7 +870,7 @@ def main():
     elif args.prepare:
         if args.fleet or args.base or len(args.deliverable) != 1 or not all([args.kind, args.slug, args.scope]):
             p.error('--prepare requires --root, --kind, --id, --scope and exactly one --deliverable, without --base')
-        result = prepare_delivery(args.root, args.standard_revision, args.kind, args.slug, args.scope, args.deliverable[0], args.format == 'v2', args.policy_dsl_root, managed_copies)
+        result = prepare_delivery(args.root, args.standard_revision, args.kind, args.slug, args.scope, args.deliverable[0], args.format == 'v2', args.policy_dsl_root, managed_copies, vendor_sources)
     elif args.kind or args.slug or args.scope or args.format:
         p.error('--kind, --id and --scope require --prepare')
     elif args.fleet:
@@ -849,7 +881,7 @@ def main():
         except ValueError as error:
             p.error(str(error))
     else:
-        result = check(args.root, args.standard_revision, args.deliverable, base=args.base, policy_dsl_root=args.policy_dsl_root, managed_copies=managed_copies, check_duplicates=args.check_duplicates, redirect_provenance_revision=args.redirect_provenance_revision)
+        result = check(args.root, args.standard_revision, args.deliverable, base=args.base, policy_dsl_root=args.policy_dsl_root, managed_copies=managed_copies, check_duplicates=args.check_duplicates, redirect_provenance_revision=args.redirect_provenance_revision, vendor_sources=vendor_sources)
     print(json.dumps(result, indent=2))
     return 0 if result['ok'] else 1
 
