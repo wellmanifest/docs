@@ -198,7 +198,7 @@ class DocsDockuriManifestTests(unittest.TestCase):
         receipt = resolved["build_docs_readiness_receipt"](
             repository="wellmanifest/docs",
             standard="wellmanifest/docs",
-            standard_version="0.7.0",
+            standard_version="0.8.0",
             standard_revision=rev,
             policy_sha256="b" * 64,
             checker_sha256="c" * 64,

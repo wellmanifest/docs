@@ -1,4 +1,4 @@
-# Standard informacji i planów refaktoryzacji — wellmanifest/docs 0.7.0
+# Standard informacji i planów refaktoryzacji — wellmanifest/docs 0.8.0
 
 Słowa MUSI, NIE WOLNO i POWINIEN określają odpowiednio wymaganie, zakaz i zalecenie. `policy.json` jest kanonicznym katalogiem ścieżek, metadanych i sekcji; ten dokument opisuje ich znaczenie. HOME standardu: wellmanifest; projekty Subactor ADOPT ten pakiet i pozostają właścicielami swojego kodu oraz informacji.
 
@@ -343,6 +343,51 @@ documentation paths, symlinks and mismatched hashes always fail. Results enumera
 or upstream publication. Preparation binds the same inventory into its plan;
 completion revalidates it. This narrow integration boundary prevents an immutable
 standard manual from being moved into the adopter's product documentation.
+
+### Dokumentacja dostawcy dołączona do kodu źródłowego
+
+Od wersji 0.8.0 kontrola pojedynczego repozytorium dopuszcza jawne wejście
+`--vendor-sources PLIK` lub odpowiadający mu argument API `vendor_sources`.
+Domyślne wykrywanie dokumentacji, kopie w `.governance/docs/` i kontrola
+floty zachowują dotychczasowe zasady. Sama nazwa katalogu `vendor` nie
+stanowi dowodu pochodzenia.
+
+Zaufany kontroler ustala właściciela, pełną rewizję oraz ścieżkę w repozytorium
+dostawcy. Oblicza SHA-256 na bajtach pliku z tej rewizji, przed sprawdzeniem
+kandydata. Przekazuje niezależny inwentarz spoza sprawdzanego drzewa.
+Zabronione jest wyprowadzanie tych przypięć z metadanych, konfiguracji lub
+plików proponowanych w PR. Checker nie pobiera źródeł i nie potwierdza
+publikacji rewizji dostawcy.
+
+Przykład formatu z fikcyjnymi wartościami skrótów
+
+```json
+{
+  "schema": "wellmanifest.docs/vendor-sources/v1",
+  "repository": "example/receiver",
+  "files": [{
+    "owner": "example/sender",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "upstream_path": "docs/ANALYSIS/COMPATIBILITY.md",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }]
+}
+```
+
+Dla tej pozycji jedyna dopuszczona kopia leży w
+`vendor/sender/docs/ANALYSIS/COMPATIBILITY.md`. Nazwa repozytorium,
+właściciel w nagłówku, rodzaj i identyfikator dokumentu muszą wyznaczać
+tę samą ścieżkę. Obowiązuje zakres repozytoryjny dostawcy, format v1 lub v2
+oraz niezmienione bajty pliku w katalogu roboczym, indeksie, HEAD i podanej
+bazie. Nowa lub aktualizowana zależność wymaga odrębnej kontroli pochodzenia.
+Dowiązanie, powtórzenie pozycji, jawny rezultat albo błąd jednej pozycji
+unieważnia cały zestaw. Ścieżki pozostają wtedy objęte zwykłą kontrolą.
+
+Udane sprawdzenie zwraca osobne rekordy `vendor_sources_verified`. Plan
+przygotowania wiąże zestaw z wynikiem. Kontrola końcowa ponownie otrzymuje
+zaufane wejście i weryfikuje bajty. Zmiana przypięcia nawet przy identycznej
+treści wymaga nowego planu. Sprawdzenie kopii nie nadaje uprawnień, nie
+potwierdza zgodności treści dostawcy i nie zalicza dokumentu odbiorcy.
 
 ## DOCS-012 — Receipt gotowości adoptera
 

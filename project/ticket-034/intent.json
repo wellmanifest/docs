@@ -1,0 +1,30 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-034",
+  "summary": "Verify pinned upstream documentation without changing its ownership (PLF-44675)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-034/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "VERSION",
+    "docs/standard/POLICY.md",
+    "docs/standard/check.py",
+    "docs/standard/policy.json",
+    "docs/standard/tests/test_dockuri_manifest.py",
+    "docs/standard/tests/test_vendor_sources.py",
+    "docs/standard/vendor_sources.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null
+}
