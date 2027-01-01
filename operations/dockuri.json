@@ -9,7 +9,7 @@
       "id": "check_docs_repository",
       "name": "check_docs_repository",
       "uri": "proc://wellmanifest-docs/check-repository/v1",
-      "desc": "Run read-only placement, metadata, index, redirect, gap, and changelog checks on a repository checkout.",
+      "desc": "Run read-only placement, metadata, index, redirect, gap, and changelog checks on a repository checkout. Only a trusted caller can provide the external vendor inventory.",
       "effects": ["read"],
       "runtimeRef": "docs/standard/check.py:check",
       "tags": ["docs", "conformance", "check"],
@@ -32,27 +32,70 @@
       "outputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "ok",
-          "repository",
-          "documents_checked",
-          "scope",
-          "managed_copies_verified",
-          "findings",
-          "warnings"
-        ],
+        "required": ["ok", "repository", "findings", "warnings"],
         "properties": {
           "ok": {"type": "boolean"},
           "repository": {"type": ["string", "null"]},
           "documents_checked": {"type": "integer", "minimum": 0},
           "scope": {"type": "string"},
-          "managed_copies_verified": {"type": "boolean"},
+          "managed_copies_verified": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "sha256"],
+              "properties": {
+                "path": {"type": "string"},
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64,
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "vendor_sources_verified": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "owner", "revision", "upstream_path", "sha256"],
+              "properties": {
+                "path": {"type": "string"},
+                "owner": {"type": "string"},
+                "revision": {
+                  "type": "string",
+                  "minLength": 40,
+                  "maxLength": 40,
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "upstream_path": {"type": "string"},
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64,
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "redirect_provenance_revision": {
+            "type": ["string", "null"],
+            "minLength": 40,
+            "maxLength": 40,
+            "pattern": "^[0-9a-f]{40}$"
+          },
           "findings": {
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": {
-                "type": ["string", "number", "boolean", "array", "object", "null"]
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {"type": "string"},
+                "path": {"type": "string"},
+                "message": {"type": "string"}
               }
             }
           },
@@ -60,19 +103,29 @@
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": {
-                "type": ["string", "number", "boolean", "array", "object", "null"]
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {"type": "string"},
+                "path": {"type": "string"},
+                "message": {"type": "string"}
               }
             }
           }
-        }
+        },
+        "if": {"properties": {"ok": {"const": true}}},
+        "then": {
+          "required": ["documents_checked", "scope", "managed_copies_verified"],
+          "properties": {"findings": {"maxItems": 0}}
+        },
+        "else": {"properties": {"findings": {"minItems": 1}}}
       }
     },
     {
       "id": "prepare_docs_delivery",
       "name": "prepare_docs_delivery",
       "uri": "proc://wellmanifest-docs/prepare-delivery/v1",
-      "desc": "Perform a mandatory read-only pre-generation placement check and emit a delivery-plan receipt with SHA-256 digest.",
+      "desc": "Perform a mandatory read-only pre-generation placement check and emit a delivery-plan receipt with SHA-256 digest. Only a trusted caller can provide the external vendor inventory.",
       "effects": ["read"],
       "runtimeRef": "docs/standard/check.py:prepare_delivery",
       "tags": ["docs", "prepare", "placement"],
@@ -102,28 +155,100 @@
           "owner": {"type": ["string", "null"]},
           "plan": {
             "type": "object",
-            "additionalProperties": {
-              "type": ["string", "number", "boolean", "array", "object", "null"]
+            "additionalProperties": false,
+            "required": ["schema", "repository", "owner", "scope", "kind", "id", "path", "index", "standard_revision", "policy_sha256", "authority"],
+            "properties": {
+              "schema": {"const": "wellmanifest.docs/delivery-plan/v1"},
+              "repository": {"type": "string"},
+              "owner": {"type": "string"},
+              "scope": {"type": "string"},
+              "kind": {"type": "string"},
+              "id": {"type": "string"},
+              "path": {"type": "string"},
+              "index": {"type": "string"},
+              "standard_revision": {
+                "type": "string",
+                "minLength": 40,
+                "maxLength": 40,
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "policy_sha256": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "authority": {"const": "read-only-placement-evidence"},
+              "managed_copies": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64,
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "vendor_sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["path", "owner", "revision", "upstream_path", "sha256"],
+                  "properties": {
+                    "path": {"type": "string"},
+                    "owner": {"type": "string"},
+                    "revision": {
+                      "type": "string",
+                      "minLength": 40,
+                      "maxLength": 40,
+                      "pattern": "^[0-9a-f]{40}$"
+                    },
+                    "upstream_path": {"type": "string"},
+                    "sha256": {
+                      "type": "string",
+                      "minLength": 64,
+                      "maxLength": 64,
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
+                  }
+                }
+              },
+              "document_schema": {"type": "string"}
             }
           },
-          "plan_sha256": {"type": "string", "minLength": 64, "maxLength": 64},
+          "plan_sha256": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$"
+          },
           "findings": {
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": {
-                "type": ["string", "number", "boolean", "array", "object", "null"]
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {"type": "string"},
+                "path": {"type": "string"},
+                "message": {"type": "string"}
               }
             }
           }
-        }
+        },
+        "if": {"properties": {"ok": {"const": true}}},
+        "then": {
+          "required": ["plan", "plan_sha256"],
+          "properties": {"findings": {"maxItems": 0}}
+        },
+        "else": {"properties": {"findings": {"minItems": 1}}}
       }
     },
     {
       "id": "complete_docs_delivery",
       "name": "complete_docs_delivery",
       "uri": "proc://wellmanifest-docs/complete-delivery/v1",
-      "desc": "Bind an explicit documentation deliverable to its trusted base and pre-generation plan receipt without granting publication authority.",
+      "desc": "Bind an explicit documentation deliverable to its trusted base and pre-generation plan receipt without granting publication authority. Only a trusted caller can provide the external vendor inventory.",
       "effects": ["read"],
       "runtimeRef": "docs/standard/check.py:complete_delivery",
       "tags": ["docs", "complete", "receipt"],
@@ -145,28 +270,70 @@
       "outputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "ok",
-          "repository",
-          "documents_checked",
-          "scope",
-          "managed_copies_verified",
-          "findings",
-          "warnings",
-          "completion"
-        ],
+        "required": ["ok", "repository", "findings", "warnings", "completion"],
         "properties": {
           "ok": {"type": "boolean"},
           "repository": {"type": ["string", "null"]},
           "documents_checked": {"type": "integer", "minimum": 0},
           "scope": {"type": "string"},
-          "managed_copies_verified": {"type": "boolean"},
+          "managed_copies_verified": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "sha256"],
+              "properties": {
+                "path": {"type": "string"},
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64,
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "vendor_sources_verified": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path", "owner", "revision", "upstream_path", "sha256"],
+              "properties": {
+                "path": {"type": "string"},
+                "owner": {"type": "string"},
+                "revision": {
+                  "type": "string",
+                  "minLength": 40,
+                  "maxLength": 40,
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                "upstream_path": {"type": "string"},
+                "sha256": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64,
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "redirect_provenance_revision": {
+            "type": ["string", "null"],
+            "minLength": 40,
+            "maxLength": 40,
+            "pattern": "^[0-9a-f]{40}$"
+          },
           "findings": {
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": {
-                "type": ["string", "number", "boolean", "array", "object", "null"]
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {"type": "string"},
+                "path": {"type": "string"},
+                "message": {"type": "string"}
               }
             }
           },
@@ -174,20 +341,19 @@
             "type": "array",
             "items": {
               "type": "object",
-              "additionalProperties": {
-                "type": ["string", "number", "boolean", "array", "object", "null"]
+              "additionalProperties": false,
+              "required": ["code"],
+              "properties": {
+                "code": {"type": "string"},
+                "path": {"type": "string"},
+                "message": {"type": "string"}
               }
             }
           },
           "completion": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "ready",
-              "authority",
-              "publication_verified",
-              "artifacts"
-            ],
+            "required": ["ready", "authority", "publication_verified", "artifacts"],
             "properties": {
               "ready": {"type": "boolean"},
               "authority": {"const": "none"},
@@ -196,11 +362,37 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "additionalProperties": {
-                    "type": ["string", "number", "boolean", "array", "object", "null"]
+                  "additionalProperties": false,
+                  "required": ["path", "sha256"],
+                  "properties": {
+                    "path": {"type": "string"},
+                    "sha256": {
+                      "type": "string",
+                      "minLength": 64,
+                      "maxLength": 64,
+                      "pattern": "^[0-9a-f]{64}$"
+                    }
                   }
                 }
               }
+            }
+          }
+        },
+        "if": {"properties": {"ok": {"const": true}}},
+        "then": {
+          "required": ["documents_checked", "scope", "managed_copies_verified"],
+          "properties": {
+            "findings": {"maxItems": 0},
+            "completion": {
+              "properties": {"ready": {"const": true}, "artifacts": {"minItems": 2, "maxItems": 2}}
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "findings": {"minItems": 1},
+            "completion": {
+              "properties": {"ready": {"const": false}, "artifacts": {"minItems": 0, "maxItems": 0}}
             }
           }
         }
