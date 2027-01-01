@@ -1,0 +1,91 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-035",
+  "summary": "Validate the shapes of the read-only Docs results (PLF-44678)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-035/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/standard/tests/test_operation_results.py",
+    "operations/dockuri.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "8806cd20cb9143dfb042a81b3432b561649c9648",
+    "targetBranch": "main",
+    "outcome": "Align the DockURI result schemas with the actual Docs audit, placement plan and completion receipts.",
+    "nonGoals": [
+      "Changing the public callable signatures, policies, checker behavior or invocation permissions.",
+      "Allowing callers to choose trusted vendor inventories or granting publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Describe existing success and early failure records in the read-only Docs catalog. Keep input keys unchanged. Test actual results on isolated Git repositories including negative mutations.",
+      "components": [
+        {
+          "name": "docs-dockuri-catalog",
+          "paths": [
+            "operations/dockuri.json",
+            "docs/standard/tests/test_operation_results.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Correct the existing Docs receipt schema family in the v1 DockURI catalog."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the catalog and its contract test together. There is no state migration."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s docs/standard/tests -p test_operation_results.py -v"
+        ],
+        "evidence": "docs/standard/tests/test_operation_results.py"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -B -m unittest discover -s docs/standard/tests -p test_operation_results.py -v"
+        ],
+        "evidence": "docs/standard/tests/test_operation_results.py"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 -B -m unittest discover -s docs/standard/tests -v",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "docs/standard/tests/test_dockuri_manifest.py"
+      }
+    ]
+  }
+}
